@@ -2,8 +2,9 @@ import { createClient } from '@supabase/supabase-js'
 import { parse } from 'csv-parse/sync'
 import fs from 'fs'
 
-const SUPABASE_URL = 'https://pbjswdnxgrvdfdsvtkdq.supabase.co'
-const SERVICE_ROLE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBianN3ZG54Z3J2ZGZkc3Z0a2RxIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc4OTY5MDEzMywiZXhwIjoyMTA1MjY2MTMzfQ.WpRANZJUCA4vxqPlOFmy5PVMWwXmxNz5WNQ0NKGtEhw'   // from Settings → API, keep this private
+import 'dotenv/config'
+const SUPABASE_URL = process.env.SUPABASE_URL
+const SERVICE_ROLE_KEY = process.env.SERVICE_ROLE_KEY
 
 const supabase = createClient(SUPABASE_URL, SERVICE_ROLE_KEY)
 
