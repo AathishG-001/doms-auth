@@ -1,14 +1,28 @@
 # .github/workflows/keep-alive.yml
 name: Supabase Keep-Alive
+
 on:
   schedule:
-    - cron: '0 0 * * 1'   # every Monday, midnight UTC
-  workflow_dispatch: {}    # lets you trigger it manually to test
+    - cron: "0 0 * * 1" # Every Monday at midnight UTC
+  workflow_dispatch:
+
 jobs:
   ping:
     runs-on: ubuntu-latest
+
     steps:
       - name: Ping Supabase
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
-          curl -s -o /dev/null -w "%{http_code}" "${{ secrets.SUPABASE_URL }}/rest/v1/profiles?limit=1" \
-            -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}"
+          set -euo pipefail
+
+          curl --fail-with-body --silent --show-error \
+            --max-time 30 \
+            "${SUPABASE_URL}/rest/v1/profiles?select=id&limit=1" \
+            -H "apikey: ${SUPABASE_ANON_KEY}" \
+            -H "Authorization: Bearer ${SUPABASE_ANON_KEY}" \
+            -o /dev/null
+
+          echo "Supabase keep-alive request succeeded."
