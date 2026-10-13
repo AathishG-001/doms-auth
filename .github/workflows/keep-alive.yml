@@ -1,9 +1,13 @@
 # .github/workflows/keep-alive.yml
+
 name: Supabase Keep-Alive
 
 on:
   schedule:
-    - cron: "0 0 * * 1" # Every Monday at midnight UTC
+    # Every day at 03:17 UTC.
+    # A non-round minute reduces GitHub Actions schedule delays.
+    - cron: "17 3 * * *"
+
   workflow_dispatch:
 
 jobs:
@@ -11,6 +15,22 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Check Supabase DNS
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+        run: |
+          set -euo pipefail
+
+          host="${SUPABASE_URL#https://}"
+          host="${host#http://}"
+          host="${host%%/*}"
+
+          echo "Checking DNS for Supabase host: ${host}"
+
+          getent ahosts "${host}"
+
+          echo "DNS resolution succeeded."
+
       - name: Ping Supabase
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -18,11 +38,26 @@ jobs:
         run: |
           set -euo pipefail
 
-          curl --fail-with-body --silent --show-error \
+          base_url="${SUPABASE_URL%/}"
+          endpoint="${base_url}/rest/v1/profiles?select=id&limit=1"
+
+          echo "Sending keep-alive request to Supabase..."
+
+          curl \
+            --fail-with-body \
+            --silent \
+            --show-error \
+            --location \
+            --connect-timeout 15 \
             --max-time 30 \
-            "${SUPABASE_URL}/rest/v1/profiles?select=id&limit=1" \
-            -H "apikey: ${SUPABASE_ANON_KEY}" \
-            -H "Authorization: Bearer ${SUPABASE_ANON_KEY}" \
-            -o /dev/null
+            --retry 5 \
+            --retry-delay 15 \
+            --retry-max-time 120 \
+            --retry-all-errors \
+            --output /dev/null \
+            --write-out "HTTP status: %{http_code}\n" \
+            "${endpoint}" \
+            --header "apikey: ${SUPABASE_ANON_KEY}" \
+            --header "Authorization: Bearer ${SUPABASE_ANON_KEY}"
 
           echo "Supabase keep-alive request succeeded."
